@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.auto.tfvars
+terraform.tfvars
+node_modules/
+.issue-3d.json

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Issue in 3D</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{color-scheme:dark;--ink:#0C0F1E;--panel:#151A31;--line:#2B3260;--text:#EEF0FA;--muted:#A6ADCE;--mint:#4BE3AC;--amber:#FFC857}
+  *{box-sizing:border-box;min-width:0}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(ellipse at 30% 0,#1a1f4a,var(--ink) 60%);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+  #scene{position:fixed;inset:0}
+  header{position:fixed;left:16px;right:16px;top:14px;pointer-events:none}
+  h1{font-size:19px;line-height:1.25;margin:0;text-wrap:balance}
+  header p{margin:4px 0 0;color:var(--muted)}
+  nav{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit}
+  nav button,#panel button{color:var(--text);background:#151A31e6;border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer}
+  nav button:hover,#panel button:hover{border-color:var(--mint)}
+  button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  #panel{position:fixed;right:16px;bottom:16px;width:min(330px,calc(100vw - 32px));background:#11152Af2;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  #panel[hidden]{display:none}
+  #panel h2{margin:0 0 2px;font-size:18px}
+  #panel code{color:var(--mint);font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+  #panel p{margin:8px 0;color:var(--muted)}
+  #panel p b{color:var(--text)}
+  .row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .row button{padding:5px 10px!important;font-size:13px}
+  #panel .row button[aria-pressed=true]{background:var(--mint);color:#0C0F1E;border-color:var(--mint)}
+  #ask{width:100%;margin-top:12px;background:var(--mint)!important;color:#0C0F1E!important;font-weight:600}
+  @media(max-width:760px){#scene{top:120px;--tag:11.5px}nav{bottom:auto;top:78px;gap:6px}nav button{padding:5px 9px;font-size:13px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<header><h1 id="title">Reading the issue…</h1><p id="progress"></p></header>
+<nav aria-label="Views">
+  <button data-view="home">Overview</button><button data-view="app">Platform</button><button data-view="gates">Gates</button><button data-view="top">From above</button><button id="traffic">Visitors</button>
+</nav>
+<aside id="panel" hidden>
+  <h2 id="name"></h2><code id="tf"></code>
+  <p id="detail"></p><p id="note"></p>
+  <div class="row" id="statuses"></div>
+  <button id="ask">Ask Copilot about this</button>
+</aside>
+<script src="three.min.js"></script>
+<script src="scene.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const post = (route, body) => fetch(route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const scene = IssueScene($("scene"), { onSelect: (id) => post("select", { id }) });
+  let board;
+  new EventSource("events").onmessage = (e) => {
+    board = JSON.parse(e.data); scene.update(board);
+    const done = board.items.filter((i) => ["ready", "live"].includes(i.status)).length;
+    $("title").textContent = (board.issue.number ? `#${board.issue.number} ` : "") + board.issue.title;
+    $("progress").textContent = `${done} of ${board.items.length} done`;
+    const item = board.items.find((i) => i.id === board.selected);
+    $("panel").hidden = !item;
+    if (!item) return;
+    $("name").textContent = item.label; $("tf").textContent = item.terraform;
+    $("detail").textContent = item.detail + (item.owner ? `. Owner: ${item.owner === "You" ? "you" : "agent " + item.owner}` : "");
+    $("note").textContent = item.note ? "Note: " + item.note : ""; $("note").hidden = !item.note;
+    $("statuses").replaceChildren(...["todo", "building", "ready", "live", "failed"].map((s) => {
+      const b = document.createElement("button"); b.textContent = s === "todo" ? "to do" : s; b.setAttribute("aria-pressed", s === item.status);
+      b.onclick = () => post("status", { id: item.id, status: s }); return b;
+    }));
+  };
+  document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => scene.view(b.dataset.view)));
+  $("traffic").onclick = () => post("traffic", { on: !board.traffic });
+  $("ask").onclick = () => post("ask", { id: board.selected });
+</script>
+</body>
+</html>
