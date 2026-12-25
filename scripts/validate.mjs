@@ -6,6 +6,7 @@ const infra = fileURLToPath(new URL("../infra", import.meta.url));
 
 const checks = [
   ["fmt", ["fmt", "-check", "-recursive"]],
+  ["init", ["init", "-backend=false", "-input=false"]],
   ["validate", ["validate", "-no-color"]],
   ["test", ["test", "-no-color"]],
 ];
