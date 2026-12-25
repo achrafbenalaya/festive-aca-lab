@@ -6,6 +6,7 @@ const infra = fileURLToPath(new URL("../infra", import.meta.url));
 
 const steps = [
   ["fmt", "-check", "-recursive"],
+  ["init", "-backend=false", "-input=false"],
   ["validate"],
   ["test"],
 ];
