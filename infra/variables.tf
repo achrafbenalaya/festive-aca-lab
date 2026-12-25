@@ -9,3 +9,13 @@ variable "location" {
   type        = string
   default     = "francecentral"
 }
+
+variable "image" {
+  description = "Container image for the Festive Countdown app."
+  type        = string
+
+  validation {
+    condition     = !can(regex(":latest($|@)", var.image))
+    error_message = "The image must not use the latest tag."
+  }
+}
